@@ -1,174 +1,84 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-<meta charset="UTF-8">
-<title>Triage MARCHE V2</title>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+MÉDECINE DE CATASTROPHE
+Triage par couleur
+Outil rapide MARCHE
+Classer et compter les victimes (rouge / jaune / impliqués / dépassés), format iPhone.
+Mode : Réel
+❔
+Aide
+🧹
+Reset
+IDENTIFIANT INTERVENTION
 
-<style>
-body {
-  background:#020617;
-  color:white;
-  font-family:system-ui;
-  margin:0;
-  padding:10px;
-}
-.app {max-width:900px;margin:auto;}
-button {padding:8px;margin:4px;border-radius:10px;cursor:pointer;}
-.primary {background:#22c55e;color:black;font-weight:bold;}
-.card {border:1px solid #333;padding:10px;border-radius:10px;margin-bottom:10px;}
-.count {font-size:24px;font-weight:bold;}
-textarea {width:100%;margin-top:10px;height:100px;}
-</style>
-</head>
+MODE
+Réel Exercice
 
-<body>
-<div class="app">
 
-<h2>Triage MARCHE V2</h2>
+ROUGE
+URGENCE ABSOLUE
+Détresse vitale immédiate. Priorité au traitement et à l’évacuation.
+VICTIMES
+0
+−
+1
+＋
+1
 
-<input id="interId" placeholder="Identifiant intervention" style="width:100%;padding:8px;">
 
-<div style="margin-top:10px;">
-  <button data-mode="reel">Réel</button>
-  <button data-mode="exercice">Exercice</button>
-</div>
+JAUNE
+URGENCE RELATIVE
+Urgence sérieuse mais sans détresse vitale immédiate. Prise en charge rapide.
+VICTIMES
+0
+−
+1
+＋
+1
 
-<div id="modeDisplay">Mode : Réel</div>
 
-<hr>
+VERT
+IMPLIQUÉS (MARCHE)
+Victimes marchantes, atteintes mineures, considérées comme impliquées. Prise en charge différée possible.
+IMPLIQUÉS
+0
+−
+1
+＋
+1
 
-<div class="card">
-  🔴 UA <span class="count" id="red">0</span><br>
-  <button data-action="inc" data-cat="red">+1</button>
-  <button data-action="dec" data-cat="red">-1</button>
-</div>
 
-<div class="card">
-  🟡 UR <span class="count" id="yellow">0</span><br>
-  <button data-action="inc" data-cat="yellow">+1</button>
-  <button data-action="dec" data-cat="yellow">-1</button>
-</div>
+NOIR
+DÉPASSÉS
+Victimes décédées ou pour lesquelles les moyens sont considérés dépassés. Recensement systématique.
+DÉPASSÉS
+0
+−
+1
+＋
+1
+Résumé & transmission
+Optimisé iPhone
+Vue d’ensemble + trame de bilan radio prête à dicter (réel ou exercice).
 
-<div class="card">
-  🟢 Verts <span class="count" id="green">0</span><br>
-  <button data-action="inc" data-cat="green">+1</button>
-  <button data-action="dec" data-cat="green">-1</button>
-</div>
+Rouge (UA)
+0
 
-<div class="card">
-  ⚫ Noirs <span class="count" id="black">0</span><br>
-  <button data-action="inc" data-cat="black">+1</button>
-  <button data-action="dec" data-cat="black">-1</button>
-</div>
+Jaune (UR)
+0
 
-<h3>Total : <span id="total">0</span></h3>
+Impliqués
+0
 
-<button class="primary" id="export">📋 Résumé</button>
-<textarea id="exportArea"></textarea>
-
-<button class="primary" id="radio">📡 Bilan radio</button>
-<textarea id="radioArea"></textarea>
-
-<button id="reset">Reset</button>
-
-</div>
-
-<script>
-const counts = { red:0, yellow:0, green:0, black:0 };
-let mode = "reel";
-let history = [];
-
-function now(){
-  return new Date().toLocaleTimeString();
-}
-
-function update(){
-  Object.keys(counts).forEach(k=>{
-    document.getElementById(k).textContent = counts[k];
-  });
-  document.getElementById("total").textContent =
-    Object.values(counts).reduce((a,b)=>a+b,0);
-}
-
-function save(){
-  localStorage.setItem("triage", JSON.stringify({counts,mode,history,inter:interId.value}));
-}
-
-function load(){
-  let d = localStorage.getItem("triage");
-  if(!d) return;
-  d = JSON.parse(d);
-  Object.assign(counts,d.counts);
-  mode=d.mode;
-  history=d.history||[];
-  interId.value=d.inter||"";
-}
-
-document.addEventListener("click", e=>{
-  let b=e.target;
-  if(!b.dataset.cat && !b.dataset.mode) return;
-
-  if(b.dataset.cat){
-    let c=b.dataset.cat;
-    if(b.dataset.action==="inc"){
-      counts[c]++;
-      history.push(`${now()} +1 ${c}`);
-    }
-    if(b.dataset.action==="dec" && counts[c]>0){
-      counts[c]--;
-      history.push(`${now()} -1 ${c}`);
-    }
-  }
-
-  if(b.dataset.mode){
-    mode=b.dataset.mode;
-    document.getElementById("modeDisplay").textContent =
-      "Mode : " + (mode==="reel"?"Réel":"Exercice");
-  }
-
-  update();
-  save();
-});
-
-export.onclick=()=>{
-  let txt=`[${mode}] ${interId.value}\n`;
-  txt+=`Heure: ${now()}\n`;
-  txt+=`Total: ${total.textContent}\n`;
-  txt+=`UA:${counts.red} UR:${counts.yellow} V:${counts.green} N:${counts.black}\n\n`;
-  txt+="Historique:\n";
-  history.slice(-10).forEach(h=>txt+=h+"\n");
-  exportArea.value=txt;
-};
-
-radio.onclick=()=>{
-  let txt=`Centre 15 ici VLM\n`;
-  txt+=`Heure ${now()}\n`;
-  txt+=`UA ${counts.red}, UR ${counts.yellow}, Verts ${counts.green}, Noirs ${counts.black}\n`;
-  txt+=`Total ${total.textContent}\n`;
-  radioArea.value=txt;
-};
-
-reset.onclick=()=>{
-  if(!confirm("Reset ?")) return;
-  Object.keys(counts).forEach(k=>counts[k]=0);
-  history=[];
-  localStorage.clear();
-  interId.value="";
-  update();
-};
-
-exportArea.onclick=()=>{exportArea.select();document.execCommand("copy");};
-radioArea.onclick=()=>{radioArea.select();document.execCommand("copy");};
-
-load();
-update();
-
-// PWA
-if('serviceWorker' in navigator){
-  navigator.serviceWorker.register('service-worker.js');
-}
-</script>
-
-</body>
-</html>
+Dépassés
+0
+TOTAL VICTIMES
+Addition de toutes les catégories
+0
+Résumé textuel du tri, pour notes ou transmissions écrites.
+📋
+Résumé tri
+📻
+Transmission radio Centre 15
+Trame standard : lieu, sécurité, évolution, contexte, victimes, UA/UR/impliqués/dépassés, moyens. Le mode (réel / exercice) et l’identifiant sont intégrés automatiquement.
+Texte prêt à être lu mot à mot en radio, à adapter au contexte. La zone ci-dessous est volontairement agrandie pour la lecture.
+🗣️
+Bilan radio
